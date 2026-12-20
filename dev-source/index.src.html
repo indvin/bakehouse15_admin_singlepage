@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#b5651d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Bake House 15 Admin</title>
+<style>
+/* ============ BASIC STYLES (easy to tweak: change the colours here) ============ */
+:root{
+  --brand:#b5651d; --brand-dark:#8a4a12; --bg:#faf6f1; --card:#fff; --text:#2b2118;
+  --muted:#7a6a5c; --line:#e8dfd5; --ok:#2e7d32; --warn:#ed6c02; --bad:#c62828; --info:#1565c0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.4}
+header{background:var(--brand);color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.25rem}
+#nav{display:flex;gap:6px;flex-wrap:wrap}
+#nav button{background:transparent;color:#fff;border:2px solid transparent;border-radius:10px;padding:0 16px;min-height:44px;font-size:1rem;cursor:pointer}
+#nav button.active{background:#fff;color:var(--brand-dark);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:16px}
+a{color:var(--brand-dark)}
+h2{margin:0 0 12px;font-size:1.3rem}
+h3{margin:0 0 8px;font-size:1.05rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:1.5rem}
+.stat span{color:var(--muted);font-size:.9rem}
+.stat.bad{border-color:var(--bad);background:#fdecea}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.row.right{justify-content:flex-end}
+.spacer{flex:1}
+/* big touch-friendly controls: at least 44px tall */
+button,.btn{min-height:44px;padding:0 18px;font-size:1rem;border-radius:10px;border:1px solid var(--brand);background:#fff;color:var(--brand-dark);cursor:pointer}
+button.primary{background:var(--brand);color:#fff;font-weight:600}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button.small{min-height:44px;padding:0 12px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 10px;font-size:1rem;border:1px solid #cdbfb0;border-radius:10px;background:#fff;color:var(--text);font-family:inherit}
+textarea{min-height:70px}
+label{display:block;font-size:.9rem;color:var(--muted);margin:8px 0 3px}
+.fields{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.85rem;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover{background:#fdf3e8}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:600;background:#eee;color:#444;white-space:nowrap}
+.b-New{background:#e3f2fd;color:var(--info)} .b-InProgress{background:#fff3e0;color:var(--warn)}
+.b-Delivered{background:#e8f5e9;color:var(--ok)} .b-Cancelled{background:#eee;color:#777}
+.b-Paid{background:#e8f5e9;color:var(--ok)} .b-Partial{background:#fff3e0;color:var(--warn)} .b-Unpaid{background:#fdecea;color:var(--bad)}
+.muted{color:var(--muted)} .small-text{font-size:.9rem}
+.empty{color:var(--muted);padding:8px 0}
+.list-item{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.list-item:last-child{border-bottom:none}
+/* modal */
+#modalBack{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;z-index:50}
+#modal{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:760px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#333;color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:200;max-width:90vw}
+#toast.err{background:var(--bad)}
+/* lock screen */
+#lock{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:300}
+#lock .card{width:min(340px,90vw);text-align:center}
+.item-row{display:grid;grid-template-columns:3fr 1fr 1.3fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.totals{text-align:right;margin-top:8px}
+.totals div{margin:2px 0}
+.totals .big{font-size:1.2rem;font-weight:700}
+/* ============ RECEIPT ============ */
+#receiptOverlay{position:fixed;inset:0;background:#ddd;overflow:auto;display:none;z-index:100;padding:12px}
+#receiptOverlay .toolbar{max-width:800px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.receipt{background:#fff;color:#000;margin:0 auto;padding:18px;font-family:"Segoe UI",Arial,sans-serif;font-size:14px}
+.receipt.size-a4{width:210mm;max-width:100%}
+.receipt.size-a5{width:148mm;max-width:100%}
+.receipt.size-80{width:76mm;max-width:100%;font-size:12px;padding:6px}
+.receipt h1{margin:0;text-align:center;font-size:1.5em}
+.receipt .c{text-align:center}
+.receipt table{width:100%;border-collapse:collapse;margin:8px 0}
+.receipt th,.receipt td{border-bottom:1px dashed #999;padding:4px 2px;color:#000}
+.receipt .tot td{border:none;padding:2px}
+.receipt .tot .grand td{font-weight:700;font-size:1.1em;border-top:2px solid #000;padding-top:5px}
+@media print{
+  body.receipt-open header, body.receipt-open main, body.receipt-open #toast, body.receipt-open #modalBack{display:none !important}
+  body.receipt-open #receiptOverlay{position:static;background:#fff;padding:0;overflow:visible}
+  #receiptOverlay .toolbar{display:none}
+  .receipt{margin:0;padding:0}
+  body{background:#fff}
+}
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+
+<header>
+  <h1 id="brandName">Bake House 15</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="view"></main>
+
+<div id="modalBack"><div id="modal"></div></div>
+<div id="receiptOverlay"></div>
+<div id="toast"></div>
+<div id="lock"><div class="card">
+  <h2 id="lockTitle">Enter PIN</h2>
+  <input id="lockInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" onkeydown="if(event.key==='Enter')tryUnlock()">
+  <p></p><button class="primary" onclick="tryUnlock()">Unlock</button>
+  <p class="muted small-text">Casual privacy only. Real protection comes from Cloudflare Access.</p>
+</div></div>
+
+<!-- SheetJS (xlsx) is inlined here by dev-source/build.js so the app has NO external file dependencies -->
+<script>/*__SHEETJS__*/</script>
+
+<script>
+/* =====================================================================
+   BAKE HOUSE 15 ADMIN  -  single file, vanilla JavaScript
+   Data lives in the browser's IndexedDB on THIS device only.
+   Sections: 1 CONFIG  2 Helpers  3 Database  4 Views  5 Forms  6 Receipt  7 Backup  8 Start-up
+   ===================================================================== */
+
+/* ---------- 1. CONFIG: edit these to match your bakery ---------- */
+const CONFIG = {
+  name: 'Bake House 15',
+  address: 'KVR Valley, Hyderabad',
+  phone: '',                       // e.g. '98480 12345'
+  currency: '\u20B9',              // ₹
+  receiptPrefix: 'BH15-',
+  thankYou: 'Thank you for choosing Bake House 15!',
+  backupWarnDays: 7,
+  occasionLookaheadDays: 14,
+  deliveryLookaheadDays: 7
+};
+
+/* ---------- 2. Small helpers ---------- */
+const $ = id => document.getElementById(id);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const STATUSES = ['New','In Progress','Delivered','Cancelled'];
+const PAYMENTS = ['Paid','Partial','Unpaid'];
+const OCC_TYPES = ['Birthday','Anniversary','Other'];
+
+// Today's date as YYYY-MM-DD in Indian time, whatever the device timezone is
+const today = () => new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Kolkata'}).format(new Date());
+const dayNum = iso => Date.parse(iso + 'T00:00:00Z') / 864e5;
+const daysBetween = (a, b) => Math.round(dayNum(b) - dayNum(a));
+const addDays = (iso, n) => new Date((dayNum(iso) + n) * 864e5).toISOString().slice(0, 10);
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+function fmtDate(iso){                        // 2026-12-20 -> 20-Dec-2026
+  if(!iso) return '-';
+  const [y,m,d] = iso.split('-');
+  return d + '-' + MONTHS[+m-1] + '-' + y;
+}
+function money(n){
+  n = Number(n) || 0;
+  return CONFIG.currency + n.toLocaleString('en-IN', {maximumFractionDigits:2});
+}
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cls = s => String(s).replace(/\s+/g, '');   // "In Progress" -> "InProgress" for CSS classes
+const opts = (list, sel) => list.map(v => `<option ${v===sel?'selected':''}>${esc(v)}</option>`).join('');
+
+// Phone: keep digits, drop +91 / 0 prefix, must be 10 digits starting 6-9
+function normPhone(p){
+  let d = String(p == null ? '' : p).replace(/\D/g, '');
+  if(d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  if(d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return d;
+}
+const validPhone = p => /^[6-9]\d{9}$/.test(p);
+
+let toastTimer;
+function toast(msg, isErr){
+  const t = $('toast'); t.textContent = msg; t.className = isErr ? 'err' : '';
+  t.style.display = 'block'; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = 'none', isErr ? 4500 : 2500);
+}
+function openModal(html){ $('modal').innerHTML = html; $('modalBack').style.display = 'flex'; }
+function closeModal(){ $('modalBack').style.display = 'none'; $('modal').innerHTML = ''; }
+
+/* ---------- 3. Database (IndexedDB wrapper) ---------- */
+let db;                      // the open database
+let S = {customers:[], occasions:[], orders:[], items:[]};   // in-memory copy used by the screens
+let META = {};               // small settings: lastBackup, pin, receiptSeq, seeded
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('bakehouse15', 1);
+    req.onupgradeneeded = () => {          // runs once, creates the "tables"
+      const d = req.result;
+      const c = d.createObjectStore('customers', {keyPath:'id', autoIncrement:true});
+      c.createIndex('phone', 'phone', {unique:true});
+      d.createObjectStore('occasions', {keyPath:'id', autoIncrement:true});
+      d.createObjectStore('orders',    {keyPath:'id', autoIncrement:true});
+      d.createObjectStore('items',     {keyPath:'id', autoIncrement:true});
+      d.createObjectStore('meta',      {keyPath:'key'});
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+// run one request in a transaction and resolve with its result
+function tx(store, mode, fn){
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(store, mode);
+    const rq = fn(t.objectStore(store));
+    t.oncomplete = () => resolve(rq && rq.result);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
+}
+const dbAll   = s => tx(s, 'readonly',  o => o.getAll());
+const dbPut   = (s, v) => tx(s, 'readwrite', o => o.put(v));     // returns the id
+const dbDel   = (s, id) => tx(s, 'readwrite', o => o.delete(id));
+const dbClear = s => tx(s, 'readwrite', o => o.clear());
+
+async function refresh(){                    // reload everything into memory
+  S.customers = await dbAll('customers');
+  S.occasions = await dbAll('occasions');
+  S.orders    = await dbAll('orders');
+  S.items     = await dbAll('items');
+  META = {};
+  (await dbAll('meta')).forEach(m => META[m.key] = m.value);
+}
+const setMeta = async (key, value) => { META[key] = value; await dbPut('meta', {key, value}); };
+
+async function nextReceiptNo(){
+  const n = (META.receiptSeq || 0) + 1;
+  await setMeta('receiptSeq', n);
+  return CONFIG.receiptPrefix + String(n).padStart(4, '0');
+}
+
+/* order calculations */
+const itemsOf = orderId => S.items.filter(i => i.order_id === orderId);
+const subtotalOf = orderId => itemsOf(orderId).reduce((s, i) => s + i.quantity * i.unit_price, 0);
+const totalOf = o => Math.max(0, subtotalOf(o.id) - (Number(o.discount) || 0));
+const balanceOf = o => totalOf(o) - (Number(o.amount_paid) || 0);
+const customerOf = id => S.customers.find(c => c.id === id);
+const ordersOfCustomer = id => S.orders.filter(o => o.customer_id === id);
+const lifetimeSpend = id => ordersOfCustomer(id).filter(o => o.status !== 'Cancelled').reduce((s, o) => s + totalOf(o), 0);
+
+/* ---------- 4. Views (screens) ---------- */
+let view = 'dashboard';          // dashboard | customers | customer | orders | backup
+let viewArg = null;              // e.g. the customer id for the detail page
+const FILTER = {q:'', from:'', to:'', status:'', pay:''};   // order list filters
+let custQuery = '';
+
+const NAV = [['dashboard','Dashboard'],['customers','Customers'],['orders','Orders'],['backup','Backup']];
+function go(v, arg){ view = v; viewArg = arg == null ? null : arg; render(); window.scrollTo(0, 0); }
+
+function render(){
+  document.body.classList.remove('receipt-open');
+  $('nav').innerHTML = NAV.map(([k, label]) =>
+    `<button class="${(view===k || (view==='customer' && k==='customers'))?'active':''}" onclick="go('${k}')">${label}</button>`).join('') +
+    (META.pin ? `<button onclick="lockNow()">&#128274; Lock</button>` : '');
+  const v = $('view');
+  if(view === 'dashboard') v.innerHTML = dashboardHTML();
+  else if(view === 'customers') { v.innerHTML = customersHTML(); renderCustList(); }
+  else if(view === 'customer') v.innerHTML = customerDetailHTML(viewArg);
+  else if(view === 'orders') { v.innerHTML = ordersHTML(); renderOrdersList(); }
+  else if(view === 'backup') v.innerHTML = backupHTML();
+}
+
+/* ----- Dashboard ----- */
+function upcomingOccasions(){
+  const t = today(), ty = +t.slice(0, 4), out = [];
+  S.occasions.forEach(o => {
+    let [, m, d] = o.date.split('-');
+    if(m === '02' && d === '29' && !isLeap(ty)) d = '28';
+    let next = ty + '-' + m + '-' + d;                 // occasions repeat every year
+    if(next < t){
+      let d2 = d; if(m === '02' && d === '29' && !isLeap(ty + 1)) d2 = '28';
+      next = (ty + 1) + '-' + m + '-' + d2;
+    }
+    const days = daysBetween(t, next);
+    if(days <= CONFIG.occasionLookaheadDays) out.push({o, next, days});
+  });
+  return out.sort((a, b) => a.days - b.days);
+}
+function orderRowMini(o){
+  const c = customerOf(o.customer_id);
+  return `<div class="list-item"><div><b>${esc(o.receipt_no)}</b> &middot; <a href="#" onclick="go('customer',${o.customer_id});return false">${esc(c ? c.name : '?')}</a><br>
+    <span class="muted small-text">Delivery ${fmtDate(o.delivery_date)} &middot; ${money(totalOf(o))}</span></div>
+    <div><span class="badge b-${cls(o.status)}">${esc(o.status)}</span> <span class="badge b-${o.payment_status}">${o.payment_status}</span>
+    <button class="small" onclick="openOrder(${o.id})">Open</button></div></div>`;
+}
+function dashboardHTML(){
+  const t = today();
+  const live = S.orders.filter(o => o.status !== 'Cancelled');
+  const todays = live.filter(o => o.order_date === t || o.delivery_date === t);
+  const upcoming = live.filter(o => o.status !== 'Delivered' && o.delivery_date > t && daysBetween(t, o.delivery_date) <= CONFIG.deliveryLookaheadDays)
+                       .sort((a, b) => a.delivery_date.localeCompare(b.delivery_date));
+  const pending = live.filter(o => balanceOf(o) > 0.0001).sort((a, b) => a.delivery_date.localeCompare(b.delivery_date));
+  const pendingTotal = pending.reduce((s, o) => s + balanceOf(o), 0);
+  const occ = upcomingOccasions();
+  const lb = META.lastBackup;
+  const stale = !lb || daysBetween(lb, t) > CONFIG.backupWarnDays;
+  const lbText = lb ? fmtDate(lb) + ' (' + daysBetween(lb, t) + ' days ago)' : 'Never';
+  return `
+  <div class="row">
+    <button class="primary" onclick="openOrder()">&#43; New Order</button>
+    <button class="primary" onclick="openCustomer()">&#43; New Customer</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>${todays.length}</b><span>Today's orders</span></div>
+    <div class="stat"><b>${upcoming.length}</b><span>Deliveries in next ${CONFIG.deliveryLookaheadDays} days</span></div>
+    <div class="stat"><b>${money(pendingTotal)}</b><span>Pending payments (${pending.length})</span></div>
+    <div class="stat ${stale ? 'bad' : ''}"><b>${esc(lbText)}</b><span>Last backup ${stale ? '&mdash; <u onclick="go(\'backup\')" style="cursor:pointer">back up now!</u>' : ''}</span></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Today's orders</h3>${todays.length ? todays.map(orderRowMini).join('') : '<div class="empty">No orders for today.</div>'}</div>
+    <div class="card"><h3>Upcoming deliveries (${CONFIG.deliveryLookaheadDays} days)</h3>${upcoming.length ? upcoming.map(orderRowMini).join('') : '<div class="empty">Nothing scheduled.</div>'}</div>
+    <div class="card"><h3>Pending payments</h3>${pending.length ? pending.map(o => {
+        const c = customerOf(o.customer_id);
+        return `<div class="list-item"><div><b>${esc(c ? c.name : '?')}</b> <span class="muted small-text">${esc(o.receipt_no)}</span></div><div><b>${money(balanceOf(o))}</b> due <button class="small" onclick="openOrder(${o.id})">Open</button></div></div>`;
+      }).join('') : '<div class="empty">All paid up. &#127881;</div>'}</div>
+    <div class="card"><h3>Special occasions (next ${CONFIG.occasionLookaheadDays} days)</h3>${occ.length ? occ.map(x => {
+        const c = customerOf(x.o.customer_id);
+        return `<div class="list-item"><div><b>${esc(c ? c.name : '?')}</b> &middot; ${esc(x.o.type)}<br><span class="muted small-text">${esc(x.o.notes || '')}</span></div>
+          <div>${x.days === 0 ? '<b>Today!</b>' : 'in ' + x.days + ' day' + (x.days > 1 ? 's' : '')} (${fmtDate(x.next)})
+          <button class="small" onclick="openOrder(null,${x.o.customer_id})">Order</button></div></div>`;
+      }).join('') : '<div class="empty">No occasions coming up.</div>'}</div>
+  </div>`;
+}
+
+/* ----- Customers list ----- */
+function customersHTML(){
+  return `<div class="row"><h2 style="margin:0">Customers</h2><div class="spacer"></div>
+      <button class="primary" onclick="openCustomer()">&#43; New Customer</button></div>
+    <div class="card"><input id="custSearch" type="search" placeholder="Search by name or phone..." value="${esc(custQuery)}" oninput="custQuery=this.value;renderCustList()">
+    <div id="custList" class="table-wrap" style="margin-top:10px"></div></div>`;
+}
+function renderCustList(){
+  const q = custQuery.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const list = S.customers.filter(c => !q || c.name.toLowerCase().includes(q) || (qd && c.phone.includes(qd)))
+                          .sort((a, b) => a.name.localeCompare(b.name));
+  $('custList').innerHTML = list.length ? `<table><tr><th>Name</th><th>Phone</th><th class="num">Orders</th><th class="num">Lifetime spend</th><th></th></tr>` +
+    list.map(c => `<tr class="click" onclick="go('customer',${c.id})"><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td>
+      <td class="num">${ordersOfCustomer(c.id).length}</td><td class="num">${money(lifetimeSpend(c.id))}</td>
+      <td class="num"><button class="small" onclick="event.stopPropagation();openOrder(null,${c.id})">&#43; Order</button></td></tr>`).join('') + '</table>'
+    : '<div class="empty">No customers found.</div>';
+}
+
+/* ----- Customer detail ----- */
+function customerDetailHTML(id){
+  const c = customerOf(id);
+  if(!c) return '<div class="card">Customer not found. <button onclick="go(\'customers\')">Back</button></div>';
+  const occs = S.occasions.filter(o => o.customer_id === id).sort((a, b) => a.date.slice(5).localeCompare(b.date.slice(5)));
+  const orders = ordersOfCustomer(id).sort((a, b) => b.order_date.localeCompare(a.order_date) || b.id - a.id);
+  return `
+  <div class="row"><button onclick="go('customers')">&larr; All customers</button><div class="spacer"></div>
+    <button class="primary" onclick="openOrder(null,${id})">&#43; New Order</button>
+    <button onclick="openCustomer(${id})">Edit</button>
+    <button class="danger" onclick="deleteCustomer(${id})">Delete</button></div>
+  <div class="grid">
+    <div class="card"><h2>${esc(c.name)}</h2>
+      <div>&#128222; ${esc(c.phone)}</div>
+      ${c.email ? `<div>&#9993; ${esc(c.email)}</div>` : ''}
+      ${c.address ? `<div>&#128205; ${esc(c.address)}</div>` : ''}
+      ${c.notes ? `<div class="muted" style="margin-top:6px">${esc(c.notes)}</div>` : ''}
+      <hr style="border:none;border-top:1px solid var(--line)">
+      <div>Customer since ${fmtDate((c.created_at || '').slice(0, 10))}</div>
+      <div><b>${orders.length}</b> orders &middot; lifetime spend <b>${money(lifetimeSpend(id))}</b></div></div>
+    <div class="card"><h3>Special occasions</h3>
+      ${occs.length ? occs.map(o => `<div class="list-item"><div><b>${esc(o.type)}</b> &middot; ${fmtDate(o.date)}<br><span class="muted small-text">${esc(o.notes || '')}</span></div>
+          <button class="small danger" onclick="deleteOccasion(${o.id})">Remove</button></div>`).join('') : '<div class="empty">None added yet.</div>'}
+      <div class="fields" style="margin-top:8px">
+        <div><label>Type</label><select id="occType">${opts(OCC_TYPES)}</select></div>
+        <div><label>Date</label><input id="occDate" type="date"></div>
+        <div><label>Note (optional)</label><input id="occNote" placeholder="e.g. daughter's 5th"></div>
+      </div>
+      <p><button class="primary" onclick="addOccasion(${id})">Add occasion</button></p></div>
+  </div>
+  <div class="card"><h3>Order history</h3>
+    ${orders.length ? `<div class="table-wrap"><table><tr><th>Receipt</th><th>Date</th><th>Delivery</th><th>Status</th><th>Payment</th><th class="num">Total</th><th></th></tr>` +
+      orders.map(o => `<tr><td><b>${esc(o.receipt_no)}</b><br><span class="muted small-text">${itemsOf(o.id).map(i => esc(i.item_name) + ' x' + i.quantity).join(', ')}</span></td>
+        <td>${fmtDate(o.order_date)}</td><td>${fmtDate(o.delivery_date)}</td>
+        <td><span class="badge b-${cls(o.status)}">${esc(o.status)}</span></td><td><span class="badge b-${o.payment_status}">${o.payment_status}</span></td>
+        <td class="num">${money(totalOf(o))}</td>
+        <td class="num"><button class="small" onclick="openOrder(${o.id})">Edit</button> <button class="small" onclick="showReceipt(${o.id})">Receipt</button></td></tr>`).join('') + '</table></div>'
+      : '<div class="empty">No orders yet.</div>'}
+  </div>`;
+}
+
+/* ----- Orders list with filters ----- */
+function ordersHTML(){
+  return `<div class="row"><h2 style="margin:0">Orders</h2><div class="spacer"></div>
+      <button class="primary" onclick="openOrder()">&#43; New Order</button></div>
+    <div class="card"><div class="fields">
+      <div><label>Search</label><input id="fQ" type="search" placeholder="Receipt no. or customer" value="${esc(FILTER.q)}" oninput="FILTER.q=this.value;renderOrdersList()"></div>
+      <div><label>Order date from</label><input id="fFrom" type="date" value="${FILTER.from}" onchange="FILTER.from=this.value;renderOrdersList()"></div>
+      <div><label>Order date to</label><input id="fTo" type="date" value="${FILTER.to}" onchange="FILTER.to=this.value;renderOrdersList()"></div>
+      <div><label>Status</label><select onchange="FILTER.status=this.value;renderOrdersList()"><option value="">All</option>${opts(STATUSES, FILTER.status)}</select></div>
+      <div><label>Payment</label><select onchange="FILTER.pay=this.value;renderOrdersList()"><option value="">All</option>${opts(PAYMENTS, FILTER.pay)}</select></div>
+      <div><label>&nbsp;</label><button onclick="Object.assign(FILTER,{q:'',from:'',to:'',status:'',pay:''});render()">Clear filters</button></div>
+    </div>
+    <div id="ordersList" class="table-wrap" style="margin-top:10px"></div></div>`;
+}
+function renderOrdersList(){
+  const q = FILTER.q.trim().toLowerCase();
+  const list = S.orders.filter(o => {
+    const c = customerOf(o.customer_id);
+    return (!q || o.receipt_no.toLowerCase().includes(q) || (c && (c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '@@'))))
+      && (!FILTER.from || o.order_date >= FILTER.from) && (!FILTER.to || o.order_date <= FILTER.to)
+      && (!FILTER.status || o.status === FILTER.status) && (!FILTER.pay || o.payment_status === FILTER.pay);
+  }).sort((a, b) => b.order_date.localeCompare(a.order_date) || b.id - a.id);
+  const sum = list.filter(o => o.status !== 'Cancelled').reduce((s, o) => s + totalOf(o), 0);
+  $('ordersList').innerHTML = list.length ? `<table><tr><th>Receipt</th><th>Customer</th><th>Ordered</th><th>Delivery</th><th>Status</th><th>Payment</th><th class="num">Total</th><th class="num">Balance</th><th></th></tr>` +
+    list.map(o => { const c = customerOf(o.customer_id);
+      return `<tr><td><b>${esc(o.receipt_no)}</b></td><td><a href="#" onclick="go('customer',${o.customer_id});return false">${esc(c ? c.name : '?')}</a></td>
+      <td>${fmtDate(o.order_date)}</td><td>${fmtDate(o.delivery_date)}</td>
+      <td><span class="badge b-${cls(o.status)}">${esc(o.status)}</span></td><td><span class="badge b-${o.payment_status}">${o.payment_status}</span></td>
+      <td class="num">${money(totalOf(o))}</td><td class="num">${money(balanceOf(o))}</td>
+      <td class="num"><button class="small" onclick="openOrder(${o.id})">Edit</button> <button class="small" onclick="showReceipt(${o.id})">Receipt</button> <button class="small danger" onclick="deleteOrder(${o.id})">Delete</button></td></tr>`; }).join('') +
+    `</table><p class="muted">${list.length} orders &middot; total (excluding cancelled) ${money(sum)}</p>`
+    : '<div class="empty">No orders match.</div>';
+}
+
+/* ---------- 5. Forms: customers, occasions, orders ---------- */
+function openCustomer(id){
+  const c = id ? customerOf(id) : {name:'', phone:'', email:'', address:'', notes:''};
+  openModal(`<h2>${id ? 'Edit' : 'New'} customer</h2>
+    <div class="fields">
+      <div><label>Name *</label><input id="cName" value="${esc(c.name)}"></div>
+      <div><label>Phone (10 digits) *</label><input id="cPhone" type="tel" inputmode="numeric" value="${esc(c.phone)}"></div>
+      <div><label>Email</label><input id="cEmail" type="email" value="${esc(c.email)}"></div>
+      <div><label>Address</label><input id="cAddr" value="${esc(c.address)}"></div>
+    </div>
+    <label>Notes (allergies, preferences...)</label><textarea id="cNotes">${esc(c.notes)}</textarea>
+    <div class="row right" style="margin-top:12px"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="saveCustomer(${id || 'null'})">Save</button></div>`);
+  $('cName').focus();
+}
+async function saveCustomer(id){
+  const name = $('cName').value.trim(), phone = normPhone($('cPhone').value);
+  if(!name) return toast('Please enter the name', true);
+  if(!validPhone(phone)) return toast('Phone must be a 10-digit Indian mobile number', true);
+  if(S.customers.some(c => c.phone === phone && c.id !== id)) return toast('A customer with this phone already exists', true);
+  const rec = id ? {...customerOf(id)} : {created_at: new Date().toISOString()};
+  Object.assign(rec, {name, phone, email: $('cEmail').value.trim(), address: $('cAddr').value.trim(), notes: $('cNotes').value.trim()});
+  const newId = await dbPut('customers', rec);
+  await refresh(); closeModal(); toast('Customer saved');
+  if(!id && view === 'customers') renderCustList(); else render();
+  return newId;
+}
+async function deleteCustomer(id){
+  const c = customerOf(id), n = ordersOfCustomer(id).length;
+  if(!confirm(`Delete ${c.name}?` + (n ? `\n\nThis will also delete their ${n} order(s).` : ''))) return;
+  await removeCustomerCascade(id);
+  await refresh(); toast('Customer deleted'); go('customers');
+}
+async function removeCustomerCascade(id){
+  for(const o of ordersOfCustomer(id)){ await removeOrderCascade(o.id); }
+  for(const oc of S.occasions.filter(x => x.customer_id === id)) await dbDel('occasions', oc.id);
+  await dbDel('customers', id);
+  await refresh();
+}
+async function addOccasion(customerId){
+  const date = $('occDate').value;
+  if(!date) return toast('Pick a date for the occasion', true);
+  await dbPut('occasions', {customer_id: customerId, type: $('occType').value, date, notes: $('occNote').value.trim()});
+  await refresh(); render(); toast('Occasion added');
+}
+async function deleteOccasion(id){
+  if(!confirm('Remove this occasion?')) return;
+  await dbDel('occasions', id); await refresh(); render();
+}
+
+/* ----- order form ----- */
+let draft = null;          // the order being edited: {id, items:[{item_name,quantity,unit_price}]}
+function openOrder(id, presetCustomerId){
+  const o = id ? S.orders.find(x => x.id === id)
+               : {customer_id: presetCustomerId || '', order_date: today(), delivery_date: today(), status: 'New', payment_status: 'Unpaid', amount_paid: 0, discount: 0, notes: ''};
+  draft = {id: id || null, items: id ? itemsOf(id).map(i => ({item_name: i.item_name, quantity: i.quantity, unit_price: i.unit_price}))
+                                      : [{item_name: '', quantity: 1, unit_price: 0}]};
+  if(!draft.items.length) draft.items.push({item_name: '', quantity: 1, unit_price: 0});
+  const custOpts = S.customers.slice().sort((a, b) => a.name.localeCompare(b.name))
+    .map(c => `<option value="${c.id}" ${c.id === o.customer_id ? 'selected' : ''}>${esc(c.name)} - ${esc(c.phone)}</option>`).join('');
+  const names = [...new Set(S.items.map(i => i.item_name))].sort();
+  openModal(`<h2>${id ? 'Edit order ' + esc(o.receipt_no) : 'New order'}</h2>
+    <label>Customer *</label>
+    <select id="oCust" onchange="$('newCust').style.display = this.value==='__new' ? 'block' : 'none'">
+      <option value="">-- choose customer --</option>${custOpts}<option value="__new">&#43; New customer...</option></select>
+    <div id="newCust" class="fields" style="display:none"><div><label>New customer name *</label><input id="ncName"></div>
+      <div><label>Phone *</label><input id="ncPhone" type="tel" inputmode="numeric"></div></div>
+    <div class="fields">
+      <div><label>Order date</label><input id="oDate" type="date" value="${o.order_date}"></div>
+      <div><label>Delivery date</label><input id="oDeliv" type="date" value="${o.delivery_date}"></div>
+      <div><label>Status</label><select id="oStatus">${opts(STATUSES, o.status)}</select></div>
+    </div>
+    <h3 style="margin-top:14px">Items</h3>
+    <datalist id="itemNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <div id="itemRows"></div>
+    <button onclick="addItemRow()">&#43; Add item</button>
+    <div class="fields" style="margin-top:10px">
+      <div><label>Discount (${CONFIG.currency})</label><input id="oDisc" type="number" min="0" step="any" inputmode="decimal" value="${o.discount || 0}" oninput="calcTotals()"></div>
+      <div><label>Payment status</label><select id="oPay" onchange="payChanged()">${opts(PAYMENTS, o.payment_status)}</select></div>
+      <div><label>Amount paid (${CONFIG.currency})</label><input id="oPaid" type="number" min="0" step="any" inputmode="decimal" value="${o.amount_paid || 0}" oninput="calcTotals()"></div>
+    </div>
+    <label>Notes (flavour, message on cake, address...)</label><textarea id="oNotes">${esc(o.notes)}</textarea>
+    <div class="totals"><div>Subtotal: <span id="tSub"></span></div><div>Discount: <span id="tDisc"></span></div>
+      <div class="big">Total: <span id="tTotal"></span></div><div>Balance due: <span id="tBal"></span></div></div>
+    <div class="row right" style="margin-top:12px"><button onclick="closeModal()">Cancel</button>
+      ${id ? `<button onclick="saveOrder(true)">Save &amp; receipt</button>` : ''}
+      <button class="primary" onclick="saveOrder(false)">Save order</button></div>`);
+  if(document.querySelector('#oCust') && o.customer_id) $('oCust').value = o.customer_id;
+  renderItemRows(); calcTotals();
+}
+function renderItemRows(){
+  $('itemRows').innerHTML = draft.items.map((it, i) => `<div class="item-row">
+    <input list="itemNames" placeholder="Item (e.g. Chocolate cake 1kg)" value="${esc(it.item_name)}" oninput="draft.items[${i}].item_name=this.value" onchange="itemNamePicked(${i},this.value)">
+    <input type="number" min="1" step="1" inputmode="numeric" value="${it.quantity}" oninput="draft.items[${i}].quantity=+this.value;calcTotals()" title="Quantity">
+    <input type="number" min="0" step="any" inputmode="decimal" value="${it.unit_price}" oninput="draft.items[${i}].unit_price=+this.value;calcTotals()" title="Unit price" id="price${i}">
+    <button class="danger small" onclick="removeItemRow(${i})" title="Remove">&times;</button></div>`).join('');
+}
+function addItemRow(){ draft.items.push({item_name: '', quantity: 1, unit_price: 0}); renderItemRows(); }
+function removeItemRow(i){ draft.items.splice(i, 1); if(!draft.items.length) draft.items.push({item_name: '', quantity: 1, unit_price: 0}); renderItemRows(); calcTotals(); }
+function itemNamePicked(i, name){       // autofill price from the most recent order of this item
+  draft.items[i].item_name = name;
+  const prev = S.items.filter(x => x.item_name.toLowerCase() === name.trim().toLowerCase()).sort((a, b) => b.id - a.id)[0];
+  if(prev && !draft.items[i].unit_price){ draft.items[i].unit_price = prev.unit_price; $('price' + i).value = prev.unit_price; calcTotals(); }
+}
+function draftTotals(){
+  const sub = draft.items.reduce((s, i) => s + (Number(i.quantity) || 0) * (Number(i.unit_price) || 0), 0);
+  const disc = Number($('oDisc').value) || 0;
+  const total = Math.max(0, sub - disc);
+  return {sub, disc, total, bal: total - (Number($('oPaid').value) || 0)};
+}
+function calcTotals(){
+  const t = draftTotals();
+  $('tSub').textContent = money(t.sub); $('tDisc').textContent = '- ' + money(t.disc);
+  $('tTotal').textContent = money(t.total); $('tBal').textContent = money(t.bal);
+}
+function payChanged(){                  // convenience: Paid fills the full amount, Unpaid clears it
+  const p = $('oPay').value, t = draftTotals();
+  if(p === 'Paid') $('oPaid').value = t.total; else if(p === 'Unpaid') $('oPaid').value = 0;
+  calcTotals();
+}
+async function saveOrder(thenReceipt){
+  let cid = $('oCust').value;
+  if(!cid) return toast('Please choose a customer', true);
+  const items = draft.items.filter(i => i.item_name.trim());
+  if(!items.length) return toast('Add at least one item', true);
+  if(items.some(i => !(i.quantity > 0) || i.unit_price < 0)) return toast('Check quantity and price of the items', true);
+  if(!$('oDate').value || !$('oDeliv').value) return toast('Please pick the order and delivery dates', true);
+  const t = draftTotals();
+  if(t.disc > t.sub) return toast('Discount is more than the subtotal', true);
+  const paid = Number($('oPaid').value) || 0;
+  if(paid < 0) return toast('Amount paid cannot be negative', true);
+
+  if(cid === '__new'){                 // quick-add a customer right from the order form
+    const name = $('ncName').value.trim(), phone = normPhone($('ncPhone').value);
+    if(!name) return toast('Enter the new customer name', true);
+    if(!validPhone(phone)) return toast('Phone must be a 10-digit Indian mobile number', true);
+    const dup = S.customers.find(c => c.phone === phone);
+    if(dup) return toast('This phone already belongs to ' + dup.name + ' - choose them from the list', true);
+    cid = await dbPut('customers', {name, phone, email: '', address: '', notes: '', created_at: new Date().toISOString()});
+  } else cid = Number(cid);
+
+  const existing = draft.id ? S.orders.find(o => o.id === draft.id) : null;
+  const rec = Object.assign({}, existing || {}, {
+    customer_id: cid, order_date: $('oDate').value, delivery_date: $('oDeliv').value,
+    status: $('oStatus').value, payment_status: $('oPay').value,
+    amount_paid: paid, discount: t.disc, notes: $('oNotes').value.trim()
+  });
+  if(!existing) rec.receipt_no = await nextReceiptNo();
+  const oid = await dbPut('orders', rec);
+  for(const old of itemsOf(oid)) await dbDel('items', old.id);        // replace the line items
+  for(const it of items) await dbPut('items', {order_id: oid, item_name: it.item_name.trim(), quantity: Number(it.quantity), unit_price: Number(it.unit_price)});
+  await refresh(); closeModal(); toast('Order ' + rec.receipt_no + ' saved'); render();
+  if(thenReceipt) showReceipt(oid);
+  return oid;
+}
+async function removeOrderCascade(id){
+  for(const it of itemsOf(id)) await dbDel('items', it.id);
+  await dbDel('orders', id);
+  await refresh();
+}
+async function deleteOrder(id){
+  const o = S.orders.find(x => x.id === id);
+  if(!confirm('Delete order ' + o.receipt_no + '? This cannot be undone.')) return;
+  await removeOrderCascade(id); toast('Order deleted'); render();
+}
+
+/* ---------- 6. Receipt (print-friendly) ---------- */
+let receiptSize = 'a5';
+function receiptHTML(o){
+  const c = customerOf(o.customer_id) || {name: '?', phone: ''};
+  const rows = itemsOf(o.id).map(i => `<tr><td>${esc(i.item_name)}</td><td class="num">${i.quantity}</td><td class="num">${money(i.unit_price)}</td><td class="num">${money(i.quantity * i.unit_price)}</td></tr>`).join('');
+  const bal = balanceOf(o);
+  return `<h1>${esc(CONFIG.name)}</h1>
+    <div class="c">${esc(CONFIG.address)}${CONFIG.phone ? '<br>Phone: ' + esc(CONFIG.phone) : ''}</div>
+    <hr>
+    <table class="tot"><tr><td>Receipt no.</td><td class="num"><b>${esc(o.receipt_no)}</b></td></tr>
+      <tr><td>Date</td><td class="num">${fmtDate(o.order_date)}</td></tr>
+      <tr><td>Delivery</td><td class="num">${fmtDate(o.delivery_date)}</td></tr>
+      <tr><td>Customer</td><td class="num">${esc(c.name)}${c.phone ? '<br>' + esc(c.phone) : ''}</td></tr></table>
+    <table><tr><th style="text-align:left">Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr>${rows}</table>
+    <table class="tot">
+      <tr><td>Subtotal</td><td class="num">${money(subtotalOf(o.id))}</td></tr>
+      ${o.discount > 0 ? `<tr><td>Discount</td><td class="num">- ${money(o.discount)}</td></tr>` : ''}
+      <tr class="grand"><td>Total</td><td class="num">${money(totalOf(o))}</td></tr>
+      <tr><td>Paid</td><td class="num">${money(o.amount_paid)}</td></tr>
+      <tr><td><b>Balance due</b></td><td class="num"><b>${money(bal)}</b></td></tr></table>
+    ${o.notes ? `<div class="small-text">Note: ${esc(o.notes)}</div>` : ''}
+    <p class="c">${esc(CONFIG.thankYou)}</p>`;
+}
+function receiptText(o){            // plain text version used for Share
+  const c = customerOf(o.customer_id) || {name: ''};
+  return [CONFIG.name, 'Receipt ' + o.receipt_no + ' | ' + fmtDate(o.order_date), 'Customer: ' + c.name, '',
+    ...itemsOf(o.id).map(i => `${i.item_name} x${i.quantity} = ${money(i.quantity * i.unit_price)}`), '',
+    o.discount > 0 ? 'Discount: -' + money(o.discount) : null,
+    'Total: ' + money(totalOf(o)), 'Paid: ' + money(o.amount_paid), 'Balance due: ' + money(balanceOf(o)), '', CONFIG.thankYou].filter(x => x !== null).join('\n');
+}
+function showReceipt(id){
+  const o = S.orders.find(x => x.id === id); if(!o) return;
+  closeModal();
+  $('receiptOverlay').innerHTML = `<div class="toolbar">
+      <button onclick="closeReceipt()">&larr; Back</button>
+      <select id="rSize" style="width:auto" onchange="setReceiptSize(this.value)">
+        <option value="a5" ${receiptSize==='a5'?'selected':''}>A5 paper</option><option value="a4" ${receiptSize==='a4'?'selected':''}>A4 paper</option>
+        <option value="80" ${receiptSize==='80'?'selected':''}>80mm thermal</option></select>
+      <button class="primary" onclick="window.print()">&#128424; Print</button>
+      <button onclick="shareReceipt(${id})">Save as PDF / Share</button>
+      <span class="muted small-text">Tip: in the print dialog choose "Save as PDF" to keep a copy.</span></div>
+    <div id="receiptPaper" class="receipt size-${receiptSize}">${receiptHTML(o)}</div>`;
+  $('receiptOverlay').style.display = 'block';
+  document.body.classList.add('receipt-open');
+  setReceiptSize(receiptSize);
+}
+function setReceiptSize(s){
+  receiptSize = s;
+  const p = $('receiptPaper'); if(p) p.className = 'receipt size-' + s;
+  $('pageStyle').textContent = s === '80' ? '@page{size:80mm auto;margin:2mm}' : s === 'a4' ? '@page{size:A4;margin:12mm}' : '@page{size:A5;margin:10mm}';
+}
+function closeReceipt(){ $('receiptOverlay').style.display = 'none'; document.body.classList.remove('receipt-open'); }
+async function shareReceipt(id){
+  const o = S.orders.find(x => x.id === id);
+  if(navigator.share){
+    try { await navigator.share({title: 'Receipt ' + o.receipt_no, text: receiptText(o)}); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  window.print();                       // fallback: print dialog -> "Save as PDF"
+}
+
+/* ---------- 7. Backup / restore (Excel) ---------- */
+function backupHTML(){
+  const lb = META.lastBackup, t = today(), stale = !lb || daysBetween(lb, t) > CONFIG.backupWarnDays;
+  const sampleCount = S.customers.filter(c => c.sample).length + S.orders.filter(o => o.sample).length;
+  return `<h2>Backup &amp; settings</h2>
+  <div class="card ${stale ? 'stat bad' : ''}">
+    <h3>Back up to Excel</h3>
+    <p>Last backup: <b>${lb ? fmtDate(lb) : 'never'}</b>${stale ? ' &mdash; <b style="color:var(--bad)">please back up now</b>' : ''}<br>
+    <span class="muted small-text">Your data lives only in this browser. Back up weekly and copy the file to Google Drive or a pen drive.</span></p>
+    <button class="primary" style="min-height:52px;font-size:1.1rem" onclick="exportExcel()">&#11015; Export to Excel</button>
+  </div>
+  <div class="card"><h3>Restore from Excel</h3>
+    <p class="muted small-text">Use a file created by this app's export. <b>Merge</b> adds new customers/orders and skips ones that already exist (matched by phone and receipt number). <b>Replace</b> erases everything here first.</p>
+    <label><input type="radio" name="impMode" value="merge" checked style="width:auto;min-height:0"> Merge with existing data</label>
+    <label><input type="radio" name="impMode" value="replace" style="width:auto;min-height:0"> Replace all existing data</label>
+    <p><input id="impFile" type="file" accept=".xlsx,.xls"></p>
+    <button onclick="importExcel()">Import file</button>
+  </div>
+  <div class="card"><h3>PIN lock (optional)</h3>
+    <p class="muted small-text">Hides the screen from casual visitors. It is <b>not</b> real security (anyone technical could bypass it). Real access control is Cloudflare Access on admin.bakehouse15.com.</p>
+    ${META.pin ? '<button onclick="removePin()">Remove PIN</button>' : '<div class="row"><input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="4-8 digit PIN" style="max-width:200px"><button onclick="setPin()">Set PIN</button></div>'}
+  </div>
+  <div class="card"><h3>Sample data</h3>
+    <p class="muted small-text">The demo customers and orders added on first run. ${sampleCount ? sampleCount + ' sample record(s) present.' : 'None present.'}</p>
+    <button class="danger" onclick="clearSample()" ${sampleCount ? '' : 'disabled'}>Clear sample data</button></div>`;
+}
+function exportExcel(){
+  const cName = id => (customerOf(id) || {}).name || '', cPhone = id => (customerOf(id) || {}).phone || '';
+  const wb = XLSX.utils.book_new();
+  const add = (name, rows, headers) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, {header: headers}), name);
+  add('Customers', S.customers.map(c => ({id: c.id, name: c.name, phone: c.phone, email: c.email, address: c.address, notes: c.notes, created_at: c.created_at})),
+      ['id', 'name', 'phone', 'email', 'address', 'notes', 'created_at']);
+  add('Occasions', S.occasions.map(o => ({id: o.id, customer_id: o.customer_id, customer_name: cName(o.customer_id), type: o.type, date: o.date, notes: o.notes})),
+      ['id', 'customer_id', 'customer_name', 'type', 'date', 'notes']);
+  add('Orders', S.orders.map(o => ({id: o.id, receipt_no: o.receipt_no, customer_id: o.customer_id, customer_name: cName(o.customer_id), customer_phone: cPhone(o.customer_id),
+      order_date: o.order_date, delivery_date: o.delivery_date, status: o.status, payment_status: o.payment_status, amount_paid: o.amount_paid, discount: o.discount, total: totalOf(o), notes: o.notes})),
+      ['id', 'receipt_no', 'customer_id', 'customer_name', 'customer_phone', 'order_date', 'delivery_date', 'status', 'payment_status', 'amount_paid', 'discount', 'total', 'notes']);
+  add('Order Items', S.items.map(i => ({id: i.id, order_id: i.order_id, receipt_no: (S.orders.find(o => o.id === i.order_id) || {}).receipt_no || '', item_name: i.item_name, quantity: i.quantity, unit_price: i.unit_price})),
+      ['id', 'order_id', 'receipt_no', 'item_name', 'quantity', 'unit_price']);
+  XLSX.writeFile(wb, 'bakery_backup_' + today() + '.xlsx');
+  setMeta('lastBackup', today()).then(() => { toast('Backup downloaded - check your Downloads folder'); if(view === 'backup' || view === 'dashboard') render(); });
+}
+async function importExcel(){
+  const f = $('impFile').files[0];
+  if(!f) return toast('Choose an .xlsx file first', true);
+  const mode = document.querySelector('input[name=impMode]:checked').value;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), {type: 'array'});
+    const rows = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], {defval: ''}) : [];
+    const C = rows('Customers'), OC = rows('Occasions'), O = rows('Orders'), I = rows('Order Items');
+    if(!wb.Sheets['Customers'] || !wb.Sheets['Orders']) return toast('This does not look like a Bake House backup file', true);
+    if(!confirm(mode === 'replace'
+        ? `REPLACE all current data with the file?\n\nFile has ${C.length} customers and ${O.length} orders.`
+        : `Merge ${C.length} customers and ${O.length} orders from the file into current data?`)) return;
+    if(mode === 'replace') for(const s of ['customers', 'occasions', 'orders', 'items']) await dbClear(s);
+    await refresh();
+
+    const cmap = {};                                   // customer id in file -> id in this database
+    for(const c of C){
+      const phone = normPhone(c.phone);
+      const have = S.customers.find(x => x.phone === phone);
+      if(have){ cmap[c.id] = have.id; continue; }
+      if(!validPhone(phone) || !String(c.name).trim()) continue;
+      cmap[c.id] = await dbPut('customers', {name: String(c.name).trim(), phone, email: String(c.email || ''), address: String(c.address || ''), notes: String(c.notes || ''), created_at: String(c.created_at || new Date().toISOString())});
+    }
+    await refresh();
+    let addedOc = 0;
+    for(const o of OC){
+      const cid = cmap[o.customer_id]; if(!cid || !o.date) continue;
+      if(S.occasions.some(x => x.customer_id === cid && x.type === o.type && x.date === String(o.date))) continue;
+      await dbPut('occasions', {customer_id: cid, type: String(o.type || 'Other'), date: String(o.date), notes: String(o.notes || '')}); addedOc++;
+    }
+    const omap = {}; let addedO = 0, skippedO = 0, maxSeq = META.receiptSeq || 0;
+    for(const o of O){
+      const cid = cmap[o.customer_id];
+      if(!cid || !o.receipt_no) { skippedO++; continue; }
+      const m = String(o.receipt_no).match(/(\d+)$/); if(m) maxSeq = Math.max(maxSeq, +m[1]);
+      if(S.orders.some(x => x.receipt_no === o.receipt_no)) { skippedO++; continue; }
+      omap[o.id] = await dbPut('orders', {receipt_no: String(o.receipt_no), customer_id: cid, order_date: String(o.order_date), delivery_date: String(o.delivery_date || o.order_date),
+        status: STATUSES.includes(o.status) ? o.status : 'New', payment_status: PAYMENTS.includes(o.payment_status) ? o.payment_status : 'Unpaid',
+        amount_paid: Number(o.amount_paid) || 0, discount: Number(o.discount) || 0, notes: String(o.notes || '')}); addedO++;
+    }
+    for(const i of I){
+      const oid = omap[i.order_id]; if(!oid) continue;
+      await dbPut('items', {order_id: oid, item_name: String(i.item_name), quantity: Number(i.quantity) || 1, unit_price: Number(i.unit_price) || 0});
+    }
+    await setMeta('receiptSeq', maxSeq);
+    await refresh(); render();
+    toast(`Imported ${addedO} orders (${skippedO} skipped), ${Object.keys(cmap).length} customers matched/added`);
+  } catch(e){ console.error(e); toast('Import failed: ' + e.message, true); }
+}
+async function clearSample(){
+  if(!confirm('Delete all sample customers and orders?')) return;
+  for(const o of S.orders.filter(x => x.sample)) await removeOrderCascade(o.id);
+  for(const oc of S.occasions.filter(x => x.sample)) await dbDel('occasions', oc.id);
+  await refresh();
+  for(const c of S.customers.filter(x => x.sample)){
+    if(!ordersOfCustomer(c.id).length){                    // keep sample customers who now have real orders
+      for(const oc of S.occasions.filter(x => x.customer_id === c.id)) await dbDel('occasions', oc.id);
+      await dbDel('customers', c.id);
+    }
+  }
+  await refresh(); render(); toast('Sample data cleared');
+}
+async function seedSample(){
+  const t = today(), mk = async (s, v) => dbPut(s, Object.assign({sample: true}, v));
+  const c1 = await mk('customers', {name: 'Priya Sharma (sample)', phone: '9876500001', email: '', address: 'KVR Valley', notes: 'Eggless only', created_at: new Date().toISOString()});
+  const c2 = await mk('customers', {name: 'Ravi Kumar (sample)', phone: '9876500002', email: '', address: '', notes: '', created_at: new Date().toISOString()});
+  const c3 = await mk('customers', {name: 'Anita Reddy (sample)', phone: '9876500003', email: '', address: '', notes: 'Likes less sugar', created_at: new Date().toISOString()});
+  await mk('occasions', {customer_id: c1, type: 'Birthday', date: addDays(t, 5).replace(/^\d{4}/, '1990'), notes: 'Husband birthday'});
+  await mk('occasions', {customer_id: c3, type: 'Anniversary', date: addDays(t, 11).replace(/^\d{4}/, '2012'), notes: ''});
+  const mkOrder = async (cid, od, dd, st, pay, paid, disc, items) => {
+    const oid = await mk('orders', {receipt_no: await nextReceiptNo(), customer_id: cid, order_date: od, delivery_date: dd, status: st, payment_status: pay, amount_paid: paid, discount: disc, notes: ''});
+    for(const [n, q, p] of items) await mk('items', {order_id: oid, item_name: n, quantity: q, unit_price: p});
+  };
+  await mkOrder(c1, addDays(t, -20), addDays(t, -19), 'Delivered', 'Paid', 1700, 0, [['Chocolate cake 1kg', 1, 1200], ['Cupcakes (box of 6)', 1, 500]]);
+  await mkOrder(c2, t, t, 'In Progress', 'Partial', 500, 50, [['Red velvet cake 1kg', 1, 1400], ['Brownies (box of 4)', 2, 300]]);
+  await mkOrder(c3, t, addDays(t, 3), 'New', 'Unpaid', 0, 0, [['Black forest cake 2kg', 1, 2200]]);
+  await setMeta('seeded', true);
+}
+
+/* ---------- PIN lock (casual privacy only, NOT real security) ---------- */
+async function hashPin(pin){
+  const data = new TextEncoder().encode('bh15:' + pin);
+  if(window.crypto && crypto.subtle){
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for(const b of data) h = ((h << 5) + h + b) | 0; return 'x' + h;   // fallback if crypto.subtle is unavailable
+}
+async function setPin(){
+  const p = $('newPin').value.trim();
+  if(!/^\d{4,8}$/.test(p)) return toast('PIN must be 4 to 8 digits', true);
+  await setMeta('pin', await hashPin(p)); toast('PIN set'); render();
+}
+async function removePin(){
+  if(!confirm('Remove the PIN lock?')) return;
+  await dbDel('meta', 'pin'); delete META.pin; toast('PIN removed'); render();
+}
+function lockNow(){ $('lockInput').value = ''; $('lock').style.display = 'flex'; $('lockInput').focus(); }
+async function tryUnlock(){
+  if(await hashPin($('lockInput').value) === META.pin){ $('lock').style.display = 'none'; }
+  else { toast('Wrong PIN', true); $('lockInput').value = ''; }
+}
+
+/* ---------- 8. Start-up ---------- */
+document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeModal(); } });
+$('modalBack').addEventListener('mousedown', e => { if(e.target === $('modalBack')) { /* click outside = ignore, avoids losing typed data */ } });
+
+(async function start(){
+  $('brandName').textContent = CONFIG.name; document.title = CONFIG.name + ' Admin';
+  try {
+    db = await openDB();
+    await refresh();
+    if(!META.seeded && !S.customers.length && !S.orders.length){ await seedSample(); await refresh(); }
+    if(META.pin) lockNow();
+    render();
+  } catch(e){
+    document.getElementById('view').innerHTML = '<div class="card"><h2>Storage unavailable</h2><p>This browser blocked local storage (private/incognito mode?). Open the app in a normal window.</p><pre>' + esc(e && e.message) + '</pre></div>';
+  }
+  // Offline support: only when served over http(s) (file:// cannot register a service worker)
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
